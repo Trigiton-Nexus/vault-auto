@@ -2,7 +2,7 @@
 
 Externe Reviews des Implementierungsplans durch Claude Opus (Stand 2026-07-26). Original-Review-Texte in der privaten Telegram-Konversation; hier sind die **konkreten Findings pro Runde** dokumentiert.
 
-Die Pläne v1–v4 sind archiviert im `plan/`-Verzeichnis; v4 mit den Opus-Patches ist pending-Opus-Approval.
+Die Pläne v1–v4 sind eingefroren im `plan/`-Verzeichnis; **v5 ist der aktuelle Stand** und pending-Opus-Approval.
 
 ## v1 (Erstentwurf)
 
@@ -124,6 +124,18 @@ Diese Liste wurde an Opus geschickt (siehe `plan/opus-patch-liste-v4-to-v5.md`).
 | 7 | `get_dirty_tree` Pfad-Vergleich | `"_meta/..."` | `"notes/_meta/..."` |
 | 8 | 4 weitere Kleinere Punkte | teils fehlend | vollständig |
 | 9 | 5 Reihenfolge-Tests | dokumentiert | als Test-Suite eingebaut |
+
+## v5 (Patch-Liste eingearbeitet)
+
+Die Patch-Liste war erstellt, aber nie in den Plan zurückgespielt — v4 trug weiterhin die Fassungen, die sie korrigiert. `docs/plan/v5.md` ist v4 mit allen neun Punkten eingearbeitet.
+
+Zusätzlich in v5 behoben, was beim Einarbeiten auffiel:
+
+- **Parser-Desync in `get_dirty_tree()`:** das `continue` im Exclusion-Filter übersprang das `i += 2` für Rename-/Copy-Einträge. Ein Rename unterhalb eines gefilterten Pfads liess die NUL-Auswertung den nachfolgenden Quellpfad als Status-Eintrag lesen. Die Patch-Liste nennt das unter „Filter NACH i_advance-Berechnung", ohne den Effekt zu beschreiben.
+- **Helper- und Test-Zahlen:** 11/12/13 Helper und „12 Test-Cases" über einer 13-zeiligen Tabelle sind auf 13/13 vereinheitlicht.
+- **Aufwandsschätzung eingegrenzt:** die 300 min für Phase 2 gelten nur für die deklarierten Helper. Die Skript-Bodies benutzen rund 22 weitere, nirgends spezifizierte Symbole — jetzt in `skeletons-v5.md` gelistet.
+
+**Was v5 NICHT löst:** vier Punkte, die Policy sind und keine Patches. Sie stehen in `offene-entscheidungen.md` (E1–E4) und blockieren je einen Schritt der Test-Sequenz. E1 ist funktional relevant — der Content-Hash-Cache hat keinen Owner, womit die Promotion-Regel nie feuert.
 
 ## Was bewusst nicht im Plan steht
 

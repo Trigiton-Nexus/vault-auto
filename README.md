@@ -2,7 +2,7 @@
 
 Self-hosted Obsidian-Markdown Vault mit automatisiertem Qualitäts-Management.
 
-**Stand:** 2026-07-26 — Konzept v4 final (Opus-stable), Plan v4 mit Patches (Opus-pending)
+**Stand:** 2026-07-26 — Konzept v4 final (Opus-stable), Plan v5 mit eingearbeiteter Patch-Liste (Opus-pending)
 
 ## Schnell-Start für andere LLMs
 
@@ -10,9 +10,10 @@ Lies in dieser Reihenfolge:
 1. `STATUS.md` — was läuft, was wartet, was blockiert
 2. `docs/integration-notes.md` — wie Vault ↔ Repo zusammenhängen
 3. `docs/concept/v4.md` — die kanonische Policy (Opus-stable)
-4. `docs/plan/v4.md` — die Implementations-Reihenfolge
-5. `docs/skeletons/skeletons-v4-patched.md` — die Code-Architektur (kanonische Skeletons)
-6. `docs/reviews/concept-reviews.md` + `plan-reviews.md` — was Opus gefunden hat
+4. `docs/plan/v5.md` — die Implementations-Reihenfolge (v1–v4 sind eingefroren)
+5. `docs/skeletons/skeletons-v5.md` — die Code-Architektur (kanonische Skeletons)
+6. `docs/reviews/offene-entscheidungen.md` — die vier Punkte, die vor Schritt A entschieden sein müssen
+7. `docs/reviews/concept-reviews.md` + `plan-reviews.md` — was Opus gefunden hat
 
 Wenn Du Code ändern willst: Implementierung kommt NACH Opus-Patch-Freigabe und NACH Volkers "los". Skripte landen in `~/.hermes/scripts/` auf Volkers VPS, nicht in diesem Repo.
 
@@ -31,9 +32,12 @@ Ohne aktives Management entstehen Probleme:
 
 Vault-Auto löst das durch:
 1. Git-Backend (Versionskontrolle + Revertierbarkeit)
-2. 5 Sonntags-Crons (Auto-Apply, Doctor-Collect, Doctor-Classify, Sonntagsdigest)
+2. 5 Sonntags-Crons (Auto-Apply, Doctor-Collect, Doctor-Classify, Sonntagsdigest, Git-Bundle)
 3. Manuelle Apply-Skripte (für Volkers Approvals via Telegram)
 4. Living Taxonomy (Topic-Liste wächst mit ≥5 Files, ≥3 Tagen)
+
+Insgesamt 7 Skripte: 4 als Cron, 2 on-request, 1 manueller Einmal-Lauf. Dazu die
+gemeinsame `vault_lib.py` mit 24 Helper-Funktionen.
 
 ## Verzeichnisstruktur
 
@@ -46,9 +50,9 @@ vault-auto/
 ├── .gitignore
 ├── docs/
 │   ├── concept/                       (4 Konzept-Versionen, v4 = Kanon)
-│   ├── plan/                          (4 Plan-Versionen + Patch-Liste)
-│   ├── skeletons/                     (Code-Skelette + Status-Notiz)
-│   ├── reviews/                       (Opus-Review-Zusammenfassungen + Punkt-Listen)
+│   ├── plan/                          (5 Plan-Versionen + Patch-Liste, v5 = aktuell)
+│   ├── skeletons/                     (Code-Skelette + Status-Notiz, v5 = kanonisch)
+│   ├── reviews/                       (Opus-Review-Zusammenfassungen + offene Entscheidungen)
 │   └── integration-notes.md           (Vault ↔ Repo SoT)
 └── scripts/
     ├── README.md                      (Implementation wartet auf Approval)
@@ -68,7 +72,7 @@ on-request   → vault_apply_approved.py    (Items aus Digest anwenden)
 on-request   → vault_apply_revert.py      (Auto-Apply-Commits rückgängig)
 ```
 
-Siehe `docs/concept/v4.md` für Details, `docs/plan/v4.md` für Implementations-Reihenfolge.
+Siehe `docs/concept/v4.md` für Details, `docs/plan/v5.md` für Implementations-Reihenfolge.
 
 ## Design-Prinzipien
 
@@ -76,13 +80,13 @@ Siehe `docs/concept/v4.md` für Details, `docs/plan/v4.md` für Implementations-
 2. **Klasse A vs. Klasse C** — Klasse A wird still gefixt (z.B. fehlende Pflichtfelder), Klasse C fragt Sonntags um Volkers Approval (z.B. semantischer Status). Keine Klasse B (Diff+Approval-Pattern absichtlich nicht vorhanden).
 3. **Decisions versioniert, Caches gitignored** — Item-State (offen/wontfix/erledigt) lebt in `notes/_meta/vault-automation-decisions.md` (Git), Hash-Caches in `.runtime/` (gitignored). Rekonstruierbarkeit via `git log -p -- <file>`.
 4. **Eine Hash-Stelle pro Item** — SHA-256 über Body + semantische FM-Felder, ohne `stand`/`touched`. Promotion-Check basiert auf `first_seen`.
-5. **Akteur-Allowlist statt Zeitfenster** — Erlaubte Schreiber sind hart definiert: `vault-add-note.py`, `vault_auto_apply.py`, `vault_doctor.py` (nur `.runtime/`), `vault_sunday_digest.py` (read-only), `vault_apply_approved.py`, `vault_apply_revert.py`.
+5. **Akteur-Allowlist statt Zeitfenster** — Erlaubte Schreiber sind hart definiert: `vault-add-note.py`, `vault_auto_apply.py`, `vault_doctor_collect.py` und `vault_doctor_classify.py` (nur `.runtime/`), `vault_sunday_digest.py` (schreibt nur die Decisions-Datei), `vault_apply_approved.py`, `vault_apply_revert.py`. Konzept v4 §2/§7 nennt hier noch das nicht mehr existierende `vault_doctor.py` — siehe Errata in `docs/reviews/offene-entscheidungen.md`.
 
 ## Wenn Du nicht-Opus-stable LLM bist
 
 Lies bitte:
 - `docs/integration-notes.md` (welche SoT wann)
-- `docs/skeletons/status-v4-patched.md` (welche Skeletons-Version)
+- `docs/skeletons/status.md` (welche Skeletons-Version)
 
 Schreib keine Volltexte. Wenn Du einen echten Bug oder Lücke findest, schicke eine **Patch-Liste** mit (Datei + Bereich + alt + neu + Begründung). Sonst schleppst Du wie wir Reihenfolge-Bugs neu ein (vier-Iterations-Saga, belegt).
 

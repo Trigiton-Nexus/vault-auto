@@ -17,12 +17,22 @@ Während der Konzept- und Plan-Erstellung wurden externe Reviews von einem zweit
 | v1 → v2 | 12 Punkte: Atomare Writes, Revert-Konflikt-Handling, Helper-API-Erweiterungen | v2 |
 | v2 → v3 | 13 Punkte: Wochen-Zähler-Speicher, Git-Failure-Modes erkannt, Decision-State-Management | v3 |
 | v3 → v4 | 16 Punkte (5 Blocker + 11 Details): JSON-Serialisierung, Digest-Read-Only-Bug, Self-Repair-Loop erkannt, get_dirty_tree-Bug, Datums-Arithmetik | v4 + v4-patched |
-| v4-Patch-Liste | Opus forderte Patch-Liste statt Volltext, 5 echte Blocker adressiert | siehe `docs/plan/opus-patch-liste-v4-to-v5.md` |
+| v4-Patch-Liste | Opus forderte Patch-Liste statt Volltext, 5 echte Blocker adressiert | `docs/plan/opus-patch-liste-v4-to-v5.md` |
+| v4 → v5 | Patch-Liste in den Plan zurückgespielt, Parser-Desync in `get_dirty_tree()` behoben, Zählwerte vereinheitlicht | `docs/plan/v5.md` |
+
+## Dateien hier
+
+| Datei | Inhalt |
+|---|---|
+| `concept-reviews.md` | Befunde pro Konzept-Runde, mit ✅/⚠ was übernommen wurde |
+| `plan-reviews.md` | dasselbe für die Pläne, inklusive v5 |
+| `offene-entscheidungen.md` | vier Punkte, die keine Patches sind, sondern Policy — E1 bis E4, jeder blockiert einen Schritt der Test-Sequenz |
 
 ## Stand 2026-07-26
 
 **Konzept v4** ist Opus-stabil.
-**Plan v4 + v4-patched** ist Opus-pending (Patch-Liste geschickt, warten auf Approval).
+**Plan v5** ist Opus-pending — die Patch-Liste ist eingearbeitet, das Approval steht aus.
+**E1–E4** sind offen und blockieren die Implementation unabhängig vom Approval.
 
 Die Original-Review-Texte sind in diesem Repo nicht enthalten. Wer ein zweites LLM auf dieses Projekt ansetzt, kann entweder:
 1. Die Konzepte/Pläne direkt reviewen lassen

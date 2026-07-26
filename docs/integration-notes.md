@@ -29,7 +29,7 @@ Volkers Obsidian-Markdown-Vault lebt in **`~/.hermes/vault/notes/`** auf seiner 
          |  vault-auto                       |
          |                                  |
          |  docs/concept/v4.md  ──→  KANON |
-         |  docs/plan/v4.md                 |
+         |  docs/plan/v5.md                 |
          |  docs/skeletons/                 |
          +---------------------------------+
 ```
@@ -41,7 +41,8 @@ Volkers Obsidian-Markdown-Vault lebt in **`~/.hermes/vault/notes/`** auf seiner 
 | "Welche Status-Werte sind erlaubt?" | `docs/concept/v4.md` §6 (Repo, versioniert) |
 | "Wie sieht die actuelle Topic-Liste aus?" | `vault_lib.py:ALLOWED_TOPIC` (Code, lebendig) — das Konzept dokumentiert die Policy, der Code hat die aktuelle Liste |
 | "Was sagt das Vault-Management-Doc von gestern?" | Vault-Notiz (Single-Source für Volker im Vault) |
-| "Wie sieht die Implementations-Reihenfolge aus?" | `docs/plan/v4.md` + Opus-Patch-Liste (Repo) |
+| "Wie sieht die Implementations-Reihenfolge aus?" | `docs/plan/v5.md` (Repo) — die Patch-Liste ist dort eingearbeitet |
+| "Was ist noch nicht entschieden?" | `docs/reviews/offene-entscheidungen.md` (Repo) |
 | "Welche Regeln hat die Vault?" | Beide konsultieren, Repo ist versioniert und reviewt, Vault-Notiz ist lokal eingebettet |
 
 ## Update-Sync zwischen den SoTs

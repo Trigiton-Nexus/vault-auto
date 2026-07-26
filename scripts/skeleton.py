@@ -8,7 +8,7 @@ und Volker "los" sagt.
 Wenn dieses Skript aufgerufen wird, passiert: nichts Crash, kein Side-Effect,
 nur Log-Output "skeleton stub, not implemented yet".
 
-Was ein echtes Skript hier machen würde (siehe plan/v4.md Phase 3.2–3.7):
+Was ein echtes Skript hier machen würde (siehe plan/v5.md Phase 3.2–3.7):
   - get_dirty_tree() — Foreign-Edit-Detection
   - audit() — Vault-Audit-Snapshot laden
   - build_class_a_fixes() — Klasse-A-Regeln anwenden
@@ -46,7 +46,8 @@ def main() -> int:
 
 def _self_test() -> int:
     """Smoke-Test ohne Vault-State. Hier nur Stub-Identity-Check."""
-    assert main() is None or main() == 0
+    rc = main()
+    assert rc == 0, f"main() lieferte {rc!r} statt 0"
     return 0
 
 
