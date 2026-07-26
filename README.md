@@ -2,11 +2,23 @@
 
 Self-hosted Obsidian-Markdown Vault mit automatisiertem Qualitäts-Management.
 
-**Stand:** 2026-07-26 — Konzept v4 final, Plan v4 mit Patches (Opus-pending)
+**Stand:** 2026-07-26 — Konzept v4 final (Opus-stable), Plan v4 mit Patches (Opus-pending)
+
+## Schnell-Start für andere LLMs
+
+Lies in dieser Reihenfolge:
+1. `STATUS.md` — was läuft, was wartet, was blockiert
+2. `docs/integration-notes.md` — wie Vault ↔ Repo zusammenhängen
+3. `docs/concept/v4.md` — die kanonische Policy (Opus-stable)
+4. `docs/plan/v4.md` — die Implementations-Reihenfolge
+5. `docs/skeletons/skeletons-v4-patched.md` — die Code-Architektur (kanonische Skeletons)
+6. `docs/reviews/concept-reviews.md` + `plan-reviews.md` — was Opus gefunden hat
+
+Wenn Du Code ändern willst: Implementierung kommt NACH Opus-Patch-Freigabe und NACH Volkers "los". Skripte landen in `~/.hermes/scripts/` auf Volkers VPS, nicht in diesem Repo.
 
 ## Zweck
 
-Eine peristente Vault (~/.hermes/vault/notes/) ist **Wissensspeicher für alles** —
+Eine persistente Vault (`~/.hermes/vault/notes/`) ist **Wissensspeicher für alles** —
 Gespräche, Projekte, Geräte, Personen, Themen, Recherchen. Sie darf 1000+ Files enthalten.
 
 Ohne aktives Management entstehen Probleme:
@@ -23,18 +35,25 @@ Vault-Auto löst das durch:
 3. Manuelle Apply-Skripte (für Volkers Approvals via Telegram)
 4. Living Taxonomy (Topic-Liste wächst mit ≥5 Files, ≥3 Tagen)
 
-## Was ist in diesem Repo
+## Verzeichnisstruktur
 
-| Ordner | Inhalt |
-|---|---|
-| `docs/concept/` | 4 Versionen des Konzepts, v1 → v4 (v4 final) |
-| `docs/plan/` | 4 Versionen des Implementierungsplans + Opus-Patch-Liste v4→v5 |
-| `docs/skeletons/` | Code-Skelette für die 5 Skripte + 12 Helper in vault_lib.py |
-| `docs/reviews/` | Zusammenfassung der externen Opus-Reviews |
-| `docs/telegram-correspondence/` | (geplant) Roh-Chat-Verlauf mit Volker zu den jeweiligen Themen |
-| `scripts/` | (geplant) Echte Implementation, noch leer |
-| `LICENSE` | MIT |
-| `.gitignore` | Vault-Eigenheiten |
+```
+vault-auto/
+├── README.md                          (dieses File)
+├── STATUS.md                          (was läuft, was wartet)
+├── CHANGELOG.md                       (semantische Repo-Geschichte)
+├── LICENSE                            (MIT)
+├── .gitignore
+├── docs/
+│   ├── concept/                       (4 Konzept-Versionen, v4 = Kanon)
+│   ├── plan/                          (4 Plan-Versionen + Patch-Liste)
+│   ├── skeletons/                     (Code-Skelette + Status-Notiz)
+│   ├── reviews/                       (Opus-Review-Zusammenfassungen + Punkt-Listen)
+│   └── integration-notes.md           (Vault ↔ Repo SoT)
+└── scripts/
+    ├── README.md                      (Implementation wartet auf Approval)
+    └── skeleton.py                    (Stub-Skript als Vorlage)
+```
 
 ## Aktuelle Architektur (Kurzfassung)
 
@@ -49,25 +68,23 @@ on-request   → vault_apply_approved.py    (Items aus Digest anwenden)
 on-request   → vault_apply_revert.py      (Auto-Apply-Commits rückgängig)
 ```
 
-**Hintergrund:** [docs/concept/v4.md](docs/concept/v4.md) (kanonisch, Opus-stable)
-**Implementation:** [docs/plan/v4.md](docs/plan/v4.md) + [docs/plan/opus-patch-liste-v4-to-v5.md](docs/plan/opus-patch-liste-v4-to-v5.md)
+Siehe `docs/concept/v4.md` für Details, `docs/plan/v4.md` für Implementations-Reihenfolge.
 
 ## Design-Prinzipien
 
-1. **Hermes = Single-Writer** — Volker schreibt nie direkt in die Vault, sondern über `vault-add-note.py` (per Telegram-Trigger). Manu-Edits werden via `git status --porcelain` als Fremd-Edits erkannt.
+1. **Hermes = Single-Writer** — Volker schreibt nie direkt in die Vault, sondern über `vault-add-note.py` (per Telegram-Trigger). Manuelle Edits werden via `git status --porcelain` als Fremd-Edits erkannt.
 2. **Klasse A vs. Klasse C** — Klasse A wird still gefixt (z.B. fehlende Pflichtfelder), Klasse C fragt Sonntags um Volkers Approval (z.B. semantischer Status). Keine Klasse B (Diff+Approval-Pattern absichtlich nicht vorhanden).
 3. **Decisions versioniert, Caches gitignored** — Item-State (offen/wontfix/erledigt) lebt in `notes/_meta/vault-automation-decisions.md` (Git), Hash-Caches in `.runtime/` (gitignored). Rekonstruierbarkeit via `git log -p -- <file>`.
 4. **Eine Hash-Stelle pro Item** — SHA-256 über Body + semantische FM-Felder, ohne `stand`/`touched`. Promotion-Check basiert auf `first_seen`.
 5. **Akteur-Allowlist statt Zeitfenster** — Erlaubte Schreiber sind hart definiert: `vault-add-note.py`, `vault_auto_apply.py`, `vault_doctor.py` (nur `.runtime/`), `vault_sunday_digest.py` (read-only), `vault_apply_approved.py`, `vault_apply_revert.py`.
 
-## Was andere LLMs wissen sollten
+## Wenn Du nicht-Opus-stable LLM bist
 
-Wenn Du (LLM) dieses Repo reviewst:
+Lies bitte:
+- `docs/integration-notes.md` (welche SoT wann)
+- `docs/skeletons/status-v4-patched.md` (welche Skeletons-Version)
 
-1. **Konzept v4 ist Opus-stable.** Konzepte v1–v3 sind archiviert, nur v4 wird weiterentwickelt.
-2. **Plan v4 ist Opus-pending.** Die Patch-Liste in `docs/plan/opus-patch-liste-v4-to-v5.md` adressiert die letzten 5 Blocker. Bei Implementation Schritt A–K aus v4 + die Patches.
-3. **Skeletons sind kanonisch**, der Plan referenziert sie.
-4. **Vault-Layout:** siehe `docs/concept/v4.md` §1 für die 12 Direktories und Topic-Taxonomie.
+Schreib keine Volltexte. Wenn Du einen echten Bug oder Lücke findest, schicke eine **Patch-Liste** mit (Datei + Bereich + alt + neu + Begründung). Sonst schleppst Du wie wir Reihenfolge-Bugs neu ein (vier-Iterations-Saga, belegt).
 
 ## Lizenz
 
