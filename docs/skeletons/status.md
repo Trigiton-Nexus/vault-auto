@@ -29,7 +29,7 @@ v4-patched hatte die Architektur korrekt, aber drei Bugs im Skeleton-Code selbst
 - `vault_auto_apply.main()`: die Schleifenvariable `rel` überschattete den kanonischen `rel()`-Helper aus N1
 - `get_dirty_tree()`: die Exclusion-Liste stand nur im Docstring, jetzt als `EXCLUDED_DIRTY_PREFIXES` ausgeschrieben
 
-Dazu neu: ein Abschnitt „Noch zu spezifizieren" mit den ~22 Symbolen, die die Skript-Bodies benutzen, für die aber nirgends eine Signatur existiert. Die 300-min-Schätzung für Phase 2 deckt nur die 24 deklarierten Funktionen ab.
+Dazu neu: ein Abschnitt „Noch zu spezifizieren" mit den ~22 Symbolen, die die Skript-Bodies benutzen, für die aber nirgends eine Signatur existiert. Die 300-min-Schätzung für Phase 2 deckt nur die 26 deklarierten Funktionen ab.
 
 ## Was bei Implementation genutzt wird
 

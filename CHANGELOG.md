@@ -2,6 +2,21 @@
 
 Semantische Geschichte des Repos. Git-Commits geben die Mechanik, hier steht das **Warum**.
 
+## [2026-07-26] — Konzept v4.1: Entscheidungen E1–E4
+
+**Anlass:** Die vier Punkte aus `offene-entscheidungen.md` waren aufbereitet, aber offen. Volker hat sie entschieden — durchgehend die empfohlene Option. Drei davon sind Policy und mussten deshalb ins Konzept, sonst hätte `concept/v4.md` ab sofort etwas anderes gesagt als `plan/v5.md` — dieselbe Drift, die zuvor zwischen Plan v4 und der Patch-Liste entstanden war.
+
+- **E1 — Doctor ist alleiniger Owner des Content-Hash-Caches.** In v4 schrieb ihn `vault_auto_apply`, aber nur für die selbst gefixten Dateien. Saubere Notizen bekamen nie ein `first_seen`, womit die Promotion-Regel für genau die Notizen nie feuerte, um die es geht. Neu: `refresh_content_hashes()` in `vault_doctor_collect`, aufgerufen **vor** `find_promotion_candidates()` — die liest den Cache, den die Funktion schreibt. Auto-Apply verliert seinen Hash-Schritt. Cache-Datei `.jsonl` → `.json`, weil ein JSON-Objekt geschrieben wird und keine JSON Lines.
+- **E2 — Klasse-C-Items tragen einen Vorschlag.** `approve klasse-c 2,4,7` transportierte nur Nummern, keine semantische Antwort. Neu: `vault_doctor_classify` wählt pro Item einen Wert aus `ALLOWED_STATUS`/`ALLOWED_TOPIC`, der Digest rendert ihn als Diff, `4=aktiv` überschreibt ihn. `apply_item_change()` validiert jeden Wert — auch den Override — und bricht ab, statt einen ungültigen Token zu schreiben. Dazu ein festes Schema für `last_digest_items.json` und ein `digest_date`-Guard, damit ein spät abgeschickter Approve-Befehl nicht die Nummern der Vorwoche auf die Items dieser Woche anwendet.
+- **E3 — Ein Skip-Timer, 4 Wochen, für alles.** §8 hatte ein eigenes 14-Tage-Fenster, obwohl §4 „ein einziger Skip-Timer" als Design-Ziel ausgab. Beide liefen durch dieselbe `increment_pushed_weeks()`. Zusätzlich kürzt `build_numbered_items()` jetzt selbst, womit „Overflow zählt nicht" strukturell erfüllt ist statt durch eine Bedingung.
+- **E4 — `stand`-Backfill als Kette.** `--diff-filter=A` lieferte nach dem Snapshot-Commit aus Phase 1 für jede Altnotiz den Init-Tag, also faktisch „jetzt" — genau das, was §6.1 im ersten Satz verbietet. Neu: Dateiname (`YYYY-MM-DD`) → erstes Commit-Datum, sofern nicht `SNAPSHOT_COMMIT` → mtime → `unbekannt`. Die verwendete Quelle wandert mit ins `vault_apply.log`.
+
+`docs/concept/v4.1.md` trägt diese vier plus fünf Errata, die v4 an anderer Stelle schon selbst überholt hatte (`vault_doctor.py` in der Akteur-Allowlist, Cron-Tabelle, Alarm-Meldung, Overflow-Kürzung, Git-Status). v4 bleibt eingefroren.
+
+Der Phase-2-Block umfasst damit 26 statt 24 Funktionen, die Test-Tabelle 16 statt 14 Cases, dazu ein sechster Reihenfolge-Test für die `refresh`-vor-`find`-Regel.
+
+`offene-entscheidungen.md` bleibt als Begründungs-Spur stehen und ist als erledigt markiert.
+
 ## [2026-07-26] — Plan v5, Skeletons v5, offene Entscheidungen
 
 **Anlass:** Die Opus-Patch-Liste v4→v5 war erstellt, aber nie in den Plan zurückgespielt. Plan v4 trug deshalb weiterhin die Fassungen, die die Liste korrigiert — und das README schickte Leser auf beide Dateien. Genau das Muster, vor dem das README selbst warnt.
@@ -29,9 +44,9 @@ Konzept v4 wurde **nicht** angefasst — es ist Opus-stable. Seine veralteten St
   5. Akteur-Allowlist statt Zeitfenster
 - Lizenz: MIT
 
-## Geplant (nach Opus-Approval von Plan v5 und Entscheidung zu E1–E4)
+## Geplant (nach Opus-Approval von Konzept v4.1 + Plan v5)
 
-- `vault_lib.py` Helper-Implementation (24 Helper-Funktionen, 300 min Schätzung)
+- `vault_lib.py` Helper-Implementation (26 Funktionen, 300 min Schätzung)
 - `vault_auto_apply.py` Sonntag 03:30 — Klasse-A-Fixes + Foreign-Edit-Isolation
 - `vault_doctor_collect.py` Sonntag 04:00 — deterministische Fakten-Sammlung
 - `vault_doctor_classify.py` Sonntag 04:15 — LLM-Klassifizierung A-vs-C

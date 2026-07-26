@@ -100,7 +100,24 @@ Externe Reviews des Konzepts `vault-management-final-2026.md` durch Claude Opus 
 - ✅ Vault-only explizit
 - ✅ Datums-Drift dauerhaft eliminiert
 
-**Status nach v4:** Opus-stable. Die v4 ist die kanonische Version und wird nicht weiter iteriert, ausser Volker wünscht Änderungen.
+**Status nach v4:** Opus-stable. v4 wird nicht weiter iteriert und bleibt eingefroren.
+
+## v4.1 (Volkers Entscheidungen, kein Opus-Review)
+
+Volker hat am 2026-07-26 vier Punkte entschieden, die beim Einarbeiten der Plan-Patch-Liste als Policy-Lücken aufgefallen waren. Drei davon ändern Konzept-Aussagen, also brauchte es eine neue Version — sonst hätte das Konzept ab sofort etwas anderes gesagt als der Plan.
+
+| Punkt | Entscheidung | Konzept-Stelle |
+|---|---|---|
+| E1 | `vault_doctor_collect.py` ist alleiniger Owner des Content-Hash-Caches; `.jsonl` → `.json` | §6 |
+| E2 | Klasse-C-Items tragen einen `proposal` aus geschlossener Liste, überschreibbar per `4=aktiv`; LLM-Rolle präzisiert | §4, §7 |
+| E3 | Ein Approval-Fenster: 4 Wochen, auch für Retention; Kürzung in `build_numbered_items()` | §8, §9 |
+| E4 | `stand`-Backfill als Kette Dateiname → Commit (nicht Snapshot) → mtime → `unbekannt` | §6.1 |
+
+Dazu fünf Errata, die v4 an anderer Stelle selbst schon überholt hatte: `vault_doctor.py` stand noch in der Akteur-Allowlist (§2, §7) und in der Alarm-Meldung, obwohl §7 den Split in collect + classify bereits beschlossen hatte; Cron-Tabelle entsprechend; „`git` (geplant)" in §11.
+
+Begründungen und verworfene Optionen: `offene-entscheidungen.md`.
+
+**Status nach v4.1:** Kanon. Opus hat v4.1 noch nicht gesehen — es geht zusammen mit Plan v5 zur Review.
 
 ## Original-Review-Texte
 

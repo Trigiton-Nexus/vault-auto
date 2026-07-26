@@ -1,19 +1,20 @@
-# Offene Entscheidungen — vor Implementations-Start zu klären
+# Entscheidungen E1–E4 — erledigt
 
-**Stand:** 2026-07-26
+> **Status: alle vier entschieden am 2026-07-26 durch Volker.** Durchgehend die empfohlene Option. Umgesetzt in `docs/concept/v4.1.md`, `docs/plan/v5.md` und `docs/skeletons/skeletons-v5.md`. Es gibt keine offenen Blocker mehr — es fehlt nur noch das Opus-Approval von Plan v5.
+>
+> Dieses Dokument bleibt als **Begründungs-Spur** stehen: warum die Frage überhaupt aufkam, welche Optionen es gab und warum die gewählte gewonnen hat. Wer später fragt „warum schreibt eigentlich nur Doctor den Hash-Cache?", findet die Antwort hier und nicht im Commit-Log.
+
 **Adressat:** Volker (Policy) und Opus (Review)
-**Anlass:** Beim Einarbeiten der Opus-Patch-Liste v4→v5 sind vier Punkte aufgefallen, die keine Patch-Fragen sind, sondern **Entscheidungen**. Sie lassen sich nicht mechanisch lösen, weil beide Optionen jeweils vertretbar sind und die Wahl Policy ist.
+**Anlass:** Beim Einarbeiten der Opus-Patch-Liste v4→v5 sind vier Punkte aufgefallen, die keine Patch-Fragen sind, sondern **Entscheidungen**. Sie liessen sich nicht mechanisch lösen, weil jeweils mehrere Optionen vertretbar waren und die Wahl Policy ist.
 
 Format wie von Opus verlangt: Stelle · Ist-Zustand · Optionen · Empfehlung · Begründung.
-
-Jeder Punkt blockiert einen konkreten Schritt der Test-Sequenz aus `docs/plan/v5.md`.
 
 ---
 
 ## E1 — Der Content-Hash-Cache hat keinen Owner
 
-**Blockiert:** Schritt F (Phase 3.3, `vault_doctor_collect.py`)
-**Schwere:** funktionale Lücke — ein Kern-Feature feuert nie
+**Entschieden:** Option A — Doctor wird Owner. Umgesetzt in Konzept v4.1 §6, Plan v5 Skript 2+3, `refresh_content_hashes()`.
+**War:** funktionale Lücke — ein Kern-Feature feuerte nie
 
 ### Stelle
 
@@ -42,7 +43,7 @@ Zusätzlich muss Auto-Apply die Hashes aller Notizen schreiben, nicht nur der ge
 **C — Beide schreiben.**
 Ausdrücklich nicht empfohlen: zwei Schreiber auf einen atomar geschriebenen Voll-Rewrite heisst Last-Writer-Wins, und die Reset-on-change-Logik in `save_content_hashes()` würde je nach Reihenfolge unterschiedliche `first_seen`-Werte produzieren.
 
-### Empfehlung
+### Empfehlung → gewählt
 
 **Option A.** Sie ist konzept-konform, hält den Rollenschnitt sauber (Auto-Apply repariert, Doctor beobachtet) und kostet praktisch nichts. Auto-Apply verliert Schritt 5 komplett.
 
@@ -56,8 +57,8 @@ Wenn Doctor Owner ist, muss der Erstlauf einen leeren Cache füllen, ohne dass a
 
 ## E2 — Der Digest→Approval-Datenvertrag ist nicht definiert
 
-**Blockiert:** Schritt I (Phase 3.6, `vault_apply_approved.py`)
-**Schwere:** grösste konzeptionelle Lücke — ein ganzer Pfad ist nur als Ablauf, nicht als Datenstruktur beschrieben
+**Entschieden:** Option C — Vorschlag aus geschlossener Liste plus optionaler Override. Umgesetzt in Konzept v4.1 §4+§7, Plan v5 Skript 4+6, Schema für `last_digest_items.json`.
+**War:** grösste konzeptionelle Lücke — ein ganzer Pfad war nur als Ablauf, nicht als Datenstruktur beschrieben
 
 ### Stelle
 
@@ -87,7 +88,7 @@ Das Facts-Schema bekommt pro Item ein `proposal`-Feld (Zielfeld, alter Wert, neu
 
 **C — Hybrid.** Classify schlägt vor (A), Volker kann überschreiben (B): `approve klasse-c 2, 4=aktiv`.
 
-### Empfehlung
+### Empfehlung → gewählt
 
 **Option C**, implementiert als A plus optionalem Override. Der Normalfall bleibt `approve klasse-c 2,4,7`, und dort wo der Vorschlag danebenliegt, korrigiert Volker gezielt. Die Validierung gegen `ALLOWED_STATUS`/`ALLOWED_TOPIC` läuft in beiden Fällen deterministisch in `vault_apply_approved.py`, nicht im LLM.
 
@@ -122,8 +123,8 @@ Konzept §7 (*„LLM klassifiziert nur, generiert nicht"*) müsste in einem v4.1
 
 ## E3 — Zwei konkurrierende Approval-Fenster
 
-**Blockiert:** Schritt H (Phase 3.5, `vault_sunday_digest.py`)
-**Schwere:** Widerspruch innerhalb des Konzepts
+**Entschieden:** (a) Option A — ein Timer, 4 Wochen. (b) Option A — `build_numbered_items()` kürzt selbst. Umgesetzt in Konzept v4.1 §8+§9, Plan v5 Skript 5.
+**War:** Widerspruch innerhalb des Konzepts
 
 ### Stelle
 
@@ -152,7 +153,7 @@ Zwei Punkte, beide in derselben Mechanik:
 **A — `build_numbered_items()` liefert bereits gekürzt** (Top 10 Klasse A, Top 20 Klasse C), Overflow separat und ohne IDs.
 **B — Volle Liste, Kürzung beim Rendern,** und die Zähler-Schleife überspringt alles ab Rang 21.
 
-### Empfehlung
+### Empfehlung → gewählt
 
 **(a) Option A** — ein Timer, 4 Wochen. Das war die ausdrückliche Absicht von §4; §8 hat sie vermutlich nur überlebt, weil die Retention-Sektion älter ist. Die zwei zusätzlichen Wochen kosten bei einem 365 Tage alten File nichts.
 
@@ -162,8 +163,8 @@ Zwei Punkte, beide in derselben Mechanik:
 
 ## E4 — `stand`-Backfill liefert nach dem Snapshot-Commit systematisch „heute"
 
-**Blockiert:** Schritt B (Phase 1, Git-Init)
-**Schwere:** Logikfehler — die Regel erzeugt genau das Ergebnis, das sie verhindern soll
+**Entschieden:** Option A+B — vierstufige Kette. Umgesetzt in Konzept v4.1 §6.1, Plan v5 Phase 1 (`SNAPSHOT_COMMIT`) und Phase 2 (`resolve_stand_backfill()`).
+**War:** Logikfehler — die Regel erzeugte genau das Ergebnis, das sie verhindern sollte
 
 ### Stelle
 
@@ -195,7 +196,7 @@ Die Vault in Tranchen nach mtime committen, ältestes zuerst, mit `--date`. Dann
 §6.1 sieht das als letzten Fallback vor („als Flag, Doctor pusht das nächste Digest").
 *Kosten:* bei vielen Altnotizen ein sehr langer Klasse-C-Block im ersten Digest.
 
-### Empfehlung
+### Empfehlung → gewählt
 
 **A, kombiniert mit B.** Konkret als Kette:
 
@@ -210,9 +211,9 @@ D bleibt als Endglied erhalten, wird durch 1–3 aber selten erreicht.
 
 ---
 
-## Konzept-Errata (kein Entscheidungsbedarf, aber Freigabe nötig)
+## Konzept-Errata → in v4.1 eingearbeitet
 
-`docs/concept/v4.md` ist als Opus-stable eingefroren und wurde deshalb **nicht** angefasst. Diese Stellen sind schlicht veraltet und sollten in ein v4.1 — sie ändern keine Policy, sie beschreiben nur einen Zustand, den das Dokument an anderer Stelle selbst schon überholt hat.
+`docs/concept/v4.md` ist als Opus-stable eingefroren und wurde **nicht** angefasst. Die folgenden Stellen waren schlicht veraltet — sie ändern keine Policy, sie beschrieben nur einen Zustand, den das Dokument an anderer Stelle selbst schon überholt hatte. Sie sind zusammen mit E1–E4 in `docs/concept/v4.1.md` korrigiert.
 
 | Stelle | Ist | Soll |
 |---|---|---|
@@ -228,12 +229,14 @@ Der Split in collect + classify ist in §7 unter „Doctor-Architektur (Opus-v3 
 
 ## Zusammenfassung
 
-| # | Punkt | Blockiert | Empfehlung |
+| # | Punkt | Entschieden | Umgesetzt in |
 |---|---|---|---|
-| E1 | Content-Hash-Cache ohne Owner | Schritt F | Doctor wird Owner, `.jsonl` → `.json` |
-| E2 | Digest→Approval-Datenvertrag | Schritt I | Vorschlag von classify + optionaler Override, festes Schema für `last_digest_items.json` |
-| E3 | Zwei Approval-Fenster | Schritt H | ein Timer (4 Wochen); `build_numbered_items()` kürzt selbst |
-| E4 | `stand`-Backfill nach Snapshot | Schritt B | Kette Dateiname → Commit (nicht Snapshot) → mtime → unbekannt |
-| — | Konzept-Errata | — | v4.1 mit fünf redaktionellen Korrekturen |
+| E1 | Content-Hash-Cache ohne Owner | Doctor wird Owner, `.jsonl` → `.json` | Konzept v4.1 §6 · Plan v5 Skript 2+3 · `refresh_content_hashes()` |
+| E2 | Digest→Approval-Datenvertrag | Vorschlag aus geschlossener Liste + optionaler Override, festes Schema | Konzept v4.1 §4+§7 · Plan v5 Skript 4+6 · `apply_item_change()`, `parse_approve_args()` |
+| E3 | Zwei Approval-Fenster | ein Timer (4 Wochen); `build_numbered_items()` kürzt selbst | Konzept v4.1 §8+§9 · Plan v5 Skript 5 |
+| E4 | `stand`-Backfill nach Snapshot | Kette Dateiname → Commit (nicht Snapshot) → mtime → unbekannt | Konzept v4.1 §6.1 · Plan v5 Phase 1+2 · `resolve_stand_backfill()`, `SNAPSHOT_COMMIT` |
+| — | Konzept-Errata | in v4.1 eingearbeitet | `docs/concept/v4.1.md` |
 
-E4 ist zuerst dran, weil Phase 1 der erste Implementations-Schritt überhaupt ist.
+**Neue Funktionen durch diese Entscheidungen:** `refresh_content_hashes()`, `resolve_stand_backfill()`, `apply_item_change()`, `parse_approve_args()`, `build_numbered_items()`, dazu die Konstante `SNAPSHOT_COMMIT`. Der Phase-2-Block umfasst damit 26 statt 24 deklarierte Funktionen; die Test-Tabelle hat 16 statt 14 Cases und einen sechsten Reihenfolge-Test.
+
+**Was danach noch offen ist:** nur das Opus-Approval von Plan v5 und Volkers „los". Keine Design-Frage mehr.

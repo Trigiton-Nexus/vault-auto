@@ -7,6 +7,8 @@ Vorgänger: skeletons-v4-patched.md (eingefroren). v5 übernimmt alles davon
 und behebt zusätzlich drei Bugs im Skeleton-Code selbst sowie eine
 Namenskollision — siehe Abschnitt "Was v5 ändert" am Ende.
 
+Policy-Grundlage: docs/concept/v4.1.md (enthält die Entscheidungen E1–E4).
+
 KANONISCHE PUNKTE für die Implementation (Opus-v4-Review):
   - Pfad-Konvention: alles relativ zu VAULT = ~/.hermes/vault (Repo-Root)
   - notes/_meta/vault-automation-decisions.md, rel-Pfade als Strings
@@ -57,11 +59,19 @@ def load_content_hashes() -> dict[str, dict]:
     Path-Keys als Strings (JSON-serialisierbar)."""
 
 def save_content_hashes(hashes: dict[str, dict]) -> None:
-    """Atomar via _atomic_write_json. Reset-on-change-Logik IN dieser Funktion.
+    """Atomar via _atomic_write_json nach .runtime/content_hashes.json.
+    Reine Schreibfunktion — first_seen setzt ausschliesslich
+    refresh_content_hashes()."""
 
-    OFFEN (E1): Konzept §6 nennt Doctor als Owner dieses Caches, aufgerufen
-    wird die Funktion aber nur von vault_auto_apply — und dort nur für
-    just_fixed. Siehe docs/reviews/offene-entscheidungen.md.
+def refresh_content_hashes() -> dict[str, dict]:
+    """Hasht ALLE Notizen und schreibt den Cache neu. Owner: Doctor (E1).
+
+    Reset-on-change: neuer Pfad → first_seen=jetzt; gleicher Hash →
+    unverändert; anderer Hash → Reset; Datei weg → Eintrag raus.
+    Ausgeschlossen: EXCLUDED_TOP_LEVEL.
+
+    MUSS vor find_promotion_candidates() laufen — die liest first_seen aus
+    genau diesem Cache. Auto-Apply schreibt ihn seit v4.1 nicht mehr.
     """
 
 
@@ -109,7 +119,29 @@ def find_auto_remove_candidates() -> list[str]:
     """Rel-paths zu Files >730d mit existierendem YYYY-MM-rollup.md im _archive."""
 
 def find_promotion_candidates() -> list[str]:
-    """Rel-paths zu entwurf-Notes mit Hash first_seen > 14 Tage."""
+    """Rel-paths zu entwurf-Notes mit Hash first_seen > 14 Tage.
+    Liest den Cache, den refresh_content_hashes() geschrieben hat."""
+
+
+# stand-Backfill (E4)
+SNAPSHOT_COMMIT = "…"   # SHA aus Phase 1, dort einmalig eingetragen
+
+def resolve_stand_backfill(path: Path) -> tuple[str, str]:
+    """Ermittelt einen `stand`-Wert für eine Notiz ohne Pflichtfeld.
+
+    Kette, erster Treffer gewinnt (Konzept v4.1 §6.1):
+      1. Dateiname matcht YYYY-MM-DD          → dieses Datum (Daily-Notes)
+      2. git log --diff-filter=A -1 <file>    → NUR wenn != SNAPSHOT_COMMIT
+      3. stat -c %y <file>                    → mtime
+      4. "unbekannt"                          → Flag, Doctor pusht es als C
+
+    Stufe 2 braucht die Bedingung, weil Phase 1 die gesamte bestehende Vault
+    in EINEM Snapshot committet — ohne sie liefert --diff-filter=A für jede
+    Altnotiz den Init-Tag, also faktisch "jetzt".
+
+    Returnt (wert, quelle) mit quelle aus
+    {"dateiname", "commit", "mtime", "unbekannt"} fürs vault_apply.log.
+    """
 
 
 # Item-State (versioniert, NICHT Frontmatter)
@@ -180,22 +212,12 @@ def main() -> int:
     if dirty:
         foreign_commit(dirty)  # bei subprocess-failure → return 2 mit Telegram
 
-    # 2-4. Audit + Fixes
+    # 2-4. Audit + Fixes (Backfill via resolve_stand_backfill, E4)
     fixes = build_class_a_fixes(audit())
     just_fixed = apply_fixes(fixes)               # ← KANONISCH: Zuweisung
 
-    # 5. Content-Hashes (Pfade als rel-Strings)
-    #    rel_path statt rel — `rel` ist der Modul-Helper und darf nicht
-    #    von einer Schleifenvariable überschattet werden.
-    content_hashes = load_content_hashes()
-    for path in just_fixed:
-        rel_path = rel(path)
-        h = compute_content_hash(path)
-        if not content_hashes.get(rel_path) or content_hashes[rel_path]["hash"] != h:
-            content_hashes[rel_path] = {"hash": h, "first_seen": now_iso()}
-    save_content_hashes(content_hashes)
-
-    # 6. KORRIGIERT — add vor check
+    # 5. KORRIGIERT — add vor check
+    #    KEIN Content-Hash-Update (E1): der Cache gehört doctor_collect.
     fixed_rels = [rel(p) for p in just_fixed]
     if fixed_rels:
         git_add(fixed_rels)
@@ -210,16 +232,22 @@ def build_class_a_fixes(audit_data: dict) -> list[Fix]:
     """Pure-Function: Audit-JSON → Liste von Fix-Specs."""
 
 def apply_fixes(fixes: list[Fix]) -> list[Path]:
-    """Wendet Fixes auf den Working-Tree an. Backfill nach Konzept §6.1.
+    """Wendet Fixes auf den Working-Tree an. Für fehlendes `stand`:
+    resolve_stand_backfill(), Quelle mit ins vault_apply.log (§6.1, E4).
     Returnt die tatsächlich geänderten Pfade — der Aufrufer braucht sie
-    für Hash-Update und git add."""
+    für git add."""
 
 
 # === vault_doctor_collect.py ===
 
 @with_vault_lock
 def main() -> int:
-    """Deterministischer Fakten-Sammler (kein LLM)."""
+    """Deterministischer Fakten-Sammler (kein LLM). Owner des Hash-Caches."""
+
+    # E1: MUSS vor find_promotion_candidates() stehen — die liest first_seen
+    # aus genau diesem Cache. Umgedreht liefert sie die Kandidaten der
+    # Vorwoche. Als eigene Anweisung, nicht im Dict-Literal versteckt.
+    refresh_content_hashes()
 
     facts = {
         "doctor_run_at": now_iso(),
@@ -228,9 +256,9 @@ def main() -> int:
         "dirty_tree": [rel(p) for p in get_dirty_tree()],
         "class_a_audit": audit(),
         "policy_drift": check_policy_drift(),
+        "promotion_candidates": find_promotion_candidates(),   # nach refresh
         "aggregation_candidates": find_aggregation_candidates(),
         "auto_remove_candidates": find_auto_remove_candidates(),
-        "promotion_candidates": find_promotion_candidates(),
         "new_files_since_last_digest": ...,
     }
     _atomic_write_json(RUNTIME / "vault_digest_facts.json", facts)
@@ -242,7 +270,12 @@ def main() -> int:
 
 @with_vault_lock
 def main() -> int:
-    """LLM-Klassifizierung. doctor_run_at UNVERÄNDERT durchgereicht."""
+    """LLM-Klassifizierung. doctor_run_at UNVERÄNDERT durchgereicht.
+
+    Liefert pro Klasse-C-Item zusätzlich einen `proposal` (E2) — einen Wert
+    aus ALLOWED_STATUS bzw. ALLOWED_TOPIC, nie freier Text. Wert ausserhalb
+    der Liste → proposal: null, Item wird ohne Vorschlag gerendert.
+    """
 
     facts = load_json(RUNTIME / "vault_digest_facts.json")
     facts_age_hours = hours_since(parse_iso(facts["doctor_run_at"]))
@@ -282,7 +315,9 @@ def main() -> int:
 
     items_for_render = build_numbered_items(data)
 
-    # 1. Zähler im Memory inkrementieren (nicht persistiert)
+    # 1. Zähler im Memory inkrementieren (nicht persistiert).
+    #    Darf naiv über alles laufen: build_numbered_items() hat bereits
+    #    gekürzt, Overflow-Items sind gar nicht erst dabei (E3).
     decisions = load_item_decisions()
     for item in items_for_render:
         if decisions.get(item["id"], {}).get("state") == "erledigt":
@@ -305,6 +340,21 @@ def main() -> int:
     git_commit_decisions_file()        # 5. add-vor-check, korrekt
     save_digest_rendering(items_for_render)  # 6. für apply_approved
     return 0
+
+
+def build_numbered_items(data: dict) -> list[dict]:
+    """Nummerierte Items für den Digest — BEREITS GEKÜRZT (E3).
+
+    Liefert Top 10 Klasse A und Top 20 Klasse C (Konzept v4.1 §9). Items
+    darüber hinaus bekommen keine Nummer und keine Item-ID und tauchen in
+    der Rückgabe nicht auf; sie werden separat als Zähl-Angabe gerendert
+    ("📚 7 weitere ...").
+
+    Dass hier gekürzt wird und nicht beim Rendern, ist der Grund, warum die
+    Zähler-Schleife im Digest naiv über alles laufen darf: "Overflow zählt
+    nicht im Wochen-Zähler" ist damit strukturell erfüllt statt durch eine
+    Bedingung, die beim nächsten Umbau vergessen wird.
+    """
 
 
 def git_commit_decisions_file() -> None:
@@ -341,12 +391,17 @@ def main(args) -> int:
     rendered = load_digest_rendering()
     decisions = load_item_decisions()
 
+    # 2a. E2-Guard: Nummern gelten nur für den Digest, der sie vergeben hat.
+    if rendered["digest_date"] != expected_digest_date(args):
+        log(f"Rendering vom {rendered['digest_date']} — Abbruch")
+        return 2
+
     # 3. Aktionen + State-Update (Opus-KANONISCH: alle mark_erledigt)
     if args.target == "klasse-c":
-        for num in args.indices:
-            item_id = rendered[num]["id"]
-            mark_erledigt(decisions, item_id)
-            apply_item_change(rendered[num])   # OFFEN (E2): unspezifiziert
+        for num, override in args.items:       # override: str | None
+            item = rendered["items"][num]
+            mark_erledigt(decisions, item["id"])
+            apply_item_change(item, override)
     elif args.target == "aggregation":
         month_id = make_item_id("aggregation", args.month, "month")
         mark_erledigt(decisions, month_id)
@@ -362,6 +417,60 @@ def main(args) -> int:
     # 5. git commit (Opus: f-string)
     git_commit_changes(f"applied {now_dt():%Y-%m-%d}")
     return 0
+
+
+ALLOWED_BY_FIELD = {"status": ALLOWED_STATUS, "topic": ALLOWED_TOPIC}
+
+
+def apply_item_change(item: dict, override: str | None) -> None:
+    """Setzt item["field"] in item["path"] auf den approvten Wert (E2).
+
+    Wert = override, sonst item["proposal"].
+
+    Validiert IMMER gegen ALLOWED_BY_FIELD — auch den Override, auch den
+    LLM-Vorschlag. Zwischen Vorschlag (So 04:15) und Approval liegt bis zu
+    eine Woche; in der Zeit kann sich die Liste geändert haben.
+
+    ValueError bei ungültigem oder fehlendem Wert — kein Schreibzugriff.
+    """
+    value = override if override is not None else item.get("proposal")
+    if value is None:
+        raise ValueError(f"Item {item['id']}: kein Vorschlag, kein Override")
+    if value not in ALLOWED_BY_FIELD[item["field"]]:
+        raise ValueError(f"Item {item['id']}: '{value}' nicht erlaubt")
+    set_frontmatter_field(VAULT / item["path"], item["field"], value)
+
+
+def parse_approve_args(raw: str) -> list[tuple[str, str | None]]:
+    """"2, 4=aktiv, 7" → [("2", None), ("4", "aktiv"), ("7", None)].
+
+    "alle" → alle Items mit nicht-null proposal; Items ohne Vorschlag werden
+    übersprungen und am Ende gemeldet, sie brauchen einen expliziten Override.
+    """
+
+
+# Schema von .runtime/last_digest_items.json (E2)
+#
+# {
+#   "digest_date": "2026-07-26",
+#   "doctor_run_at": "2026-07-26T04:00:00+02:00",
+#   "items": {
+#     "2": {
+#       "id": "a1b2c3d4e5f6",
+#       "problem_type": "invalid-status",
+#       "path": "notes/Projekte/foo.md",
+#       "field": "status",
+#       "current": "plan v1.2 — Architektur-Korrektur",
+#       "proposal": "plan",
+#       "proposal_source": "llm-classify"
+#     }
+#   }
+# }
+#
+# items ist ein Objekt mit der Digest-Nummer als Schluessel, keine Liste —
+# damit ist die Aufloesung von `approve klasse-c 2` ein direkter Lookup und
+# verschiebt sich nicht, wenn Items fehlen. Datei liegt in .runtime/ und ist
+# gitignored; die dauerhafte Spur ist der Commit aus git_commit_changes().
 
 
 # === vault_apply_revert.py ===
@@ -445,18 +554,22 @@ def main() -> int:
 #
 # Die Skript-Bodies oben benutzen Symbole, die weder hier noch im Plan
 # deklariert sind. Sie müssen vor Phase 3 eine Signatur bekommen — die
-# 300-min-Schätzung für Phase 2 deckt nur die 24 deklarierten Funktionen ab.
+# 300-min-Schätzung für Phase 2 deckt nur die 26 deklarierten Funktionen ab.
 #
 #   Git-Wrapper:      foreign_commit, git_add, git_commit, git_commit_changes,
 #                     git_rm, git_diff_cached_quiet
-#   Digest-Rendering: build_numbered_items, render_7_section_digest,
-#                     render_alarm, save_digest_rendering, load_digest_rendering
+#   Digest-Rendering: render_7_section_digest, render_alarm,
+#                     save_digest_rendering, load_digest_rendering
 #   Telegram:         telegram_send, send_alarm_telegram
-#   Apply-Logik:      apply_item_change (siehe E2), aggregate_month
+#   Apply-Logik:      aggregate_month, set_frontmatter_field,
+#                     expected_digest_date
 #   Frontmatter-I/O:  parse_frontmatter, render_fm, write_file_safe
 #   Stats/IO:         current_stats, load_json, log
 #   LLM:              llm_call, LLMCallError, prompt_classify
 #   Typen:            Fix
+#
+# Eine Signatur ist inzwischen deklariert und hier raus: apply_item_change
+# (E2), dazu neu parse_approve_args. build_numbered_items steht unten.
 #
 # Ein Teil davon existiert vermutlich schon in Volkers bestehender
 # vault_lib.py / telegram_table.py — das ist vor Schritt C zu prüfen,
@@ -473,7 +586,15 @@ def main() -> int:
 # 3. get_dirty_tree(): EXCLUDED_DIRTY_PREFIXES + _is_excluded_from_dirty()
 #    ausgeschrieben statt nur im Docstring beschrieben.
 # 4. Abschnitt "Noch zu spezifizieren" ergänzt.
-# 5. Hinweise auf die offenen Entscheidungen E1 und E2 an den betroffenen
-#    Stellen.
+# 5. Entscheidungen E1–E4 eingearbeitet (Volker, 2026-07-26):
+#      E1  refresh_content_hashes() als Owner-Funktion; der Hash-Block in
+#          vault_auto_apply.main() ist ersatzlos raus
+#      E2  apply_item_change() + parse_approve_args() deklariert,
+#          digest_date-Guard in vault_apply_approved, Schema für
+#          last_digest_items.json, proposal im classify-Output
+#      E3  build_numbered_items() deklariert und kürzt selbst
+#      E4  resolve_stand_backfill() + SNAPSHOT_COMMIT
 #
 # Unverändert: alle Opus-N1–N5-Fixes aus v4-patched.
+#
+# Policy-Grundlage ist ab hier docs/concept/v4.1.md, nicht mehr v4.

@@ -8,7 +8,8 @@ Während der Konzept- und Plan-Erstellung wurden externe Reviews von einem zweit
 |---|---|---|
 | v1 → v2 | 9 substantielle Bugs gefunden: Git-Hook-Fehler, Zeitfenster-Logik, Taxonomie-Schwelle zu schwach, mtime-Vertrauensbruch, Digest-Coupling-Fehler, fehlende Archive-Pfade | v2 |
 | v2 → v3 | 13 Detail-Punkte: Class-B entfernt, Content-Hash-Signatur, Cron-Loop durch Doctor ersetzt, Dirty-Tree-Logik, Status-Taxonomie-Liste | v3 |
-| v3 → v4 | 10 Punkte: Code-Listen-Drift, Geltungsbereich-Klärung, Class-A Default-Werte, Pandoc-bezogene Korrekturen | v4 (final) |
+| v3 → v4 | 10 Punkte: Code-Listen-Drift, Geltungsbereich-Klärung, Class-A Default-Werte, Pandoc-bezogene Korrekturen | v4 (Opus-stable) |
+| v4 → v4.1 | Kein Opus-Review, sondern Volkers Entscheidungen E1–E4 plus fünf Errata, die v4 an anderer Stelle selbst schon überholt hatte | v4.1 (Kanon) |
 
 ## Plan-Reviews (3 Runden)
 
@@ -26,13 +27,13 @@ Während der Konzept- und Plan-Erstellung wurden externe Reviews von einem zweit
 |---|---|
 | `concept-reviews.md` | Befunde pro Konzept-Runde, mit ✅/⚠ was übernommen wurde |
 | `plan-reviews.md` | dasselbe für die Pläne, inklusive v5 |
-| `offene-entscheidungen.md` | vier Punkte, die keine Patches sind, sondern Policy — E1 bis E4, jeder blockiert einen Schritt der Test-Sequenz |
+| `offene-entscheidungen.md` | E1 bis E4 — Policy statt Patches, entschieden am 2026-07-26. Bleibt als Begründungs-Spur stehen |
 
 ## Stand 2026-07-26
 
-**Konzept v4** ist Opus-stabil.
-**Plan v5** ist Opus-pending — die Patch-Liste ist eingearbeitet, das Approval steht aus.
-**E1–E4** sind offen und blockieren die Implementation unabhängig vom Approval.
+**Konzept v4.1** ist Kanon (v4 bleibt Opus-stable und eingefroren).
+**Plan v5** ist Opus-pending — Patch-Liste und Entscheidungen sind eingearbeitet, das Approval steht aus.
+**E1–E4** sind entschieden. Keine Design-Blocker mehr.
 
 Die Original-Review-Texte sind in diesem Repo nicht enthalten. Wer ein zweites LLM auf dieses Projekt ansetzt, kann entweder:
 1. Die Konzepte/Pläne direkt reviewen lassen

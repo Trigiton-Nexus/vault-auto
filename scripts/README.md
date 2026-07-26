@@ -6,13 +6,13 @@ Hier landet die echte Python-Implementation der Vault-Automation.
 
 Dieses Verzeichnis ist absichtlich leer, bis **Plan v5** (`docs/plan/v5.md`) freigegeben ist. Die Opus-Patch-Liste v4→v5 ist dort vollständig eingearbeitet.
 
-Zusätzlich müssen die vier offenen Entscheidungen in `docs/reviews/offene-entscheidungen.md` getroffen sein — E1 blockiert `vault_doctor_collect.py`, E2 blockiert `vault_apply_approved.py`, E3 blockiert `vault_sunday_digest.py`, E4 blockiert schon den Git-Init. Ohne Approval und ohne diese Entscheidungen wird nichts implementiert.
+Die vier Design-Entscheidungen E1–E4 sind seit 2026-07-26 getroffen und in Konzept v4.1, Plan v5 und den Skeletons umgesetzt — die Begründungen stehen in `docs/reviews/offene-entscheidungen.md`. Es fehlt nur noch das Opus-Approval und Volkers „los".
 
 ## Was hier entstehen wird
 
 | Datei | Phase | Zweck |
 |---|---|---|
-| `vault_lib.py` | Phase 2 | 24 Helper-Funktionen, gemeinsam genutzt von allen Skripten |
+| `vault_lib.py` | Phase 2 | 26 Funktionen, gemeinsam genutzt von allen Skripten |
 | `vault_auto_apply.py` | Phase 3.2 | So 03:30, Klasse-A-Fixes + Foreign-Edit-Isolation |
 | `vault_doctor_collect.py` | Phase 3.3 | So 04:00, deterministische Fakten-Sammlung |
 | `vault_doctor_classify.py` | Phase 3.4 | So 04:15, LLM-Klassifizierung |
