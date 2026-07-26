@@ -1,0 +1,31 @@
+# Repository-gitignore — gilt nur für vault-auto Repo selbst, NICHT für die Vault
+# Die Vault hat ihren eigenen .gitignore (siehe docs/concept/v4.md §2)
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test-Outputs
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Volker-Vault Pfade (die echte Vault ist separat, nicht in diesem Repo)
+# Diese Repo hier ist NUR für die Management-Dokumentation
+# Bei Implementation werden Skripte in ~/.hermes/scripts/ abgelegt, nicht hier
